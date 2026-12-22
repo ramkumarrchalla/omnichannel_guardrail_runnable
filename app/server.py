@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Header, HTTPException
 from app.auth import verify_bearer
 from app.store import make_store
+from app.policy import get_policy, policy_check
 store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
@@ -34,8 +35,11 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
         if claims["tenant_id"] != req.tenant_id: raise HTTPException(403,"tenant mismatch")
         if claims["sub"] != req.sub: raise HTTPException(403,"subject mismatch")
     scope = DelegatedScope(sub=req.sub, agent_node=req.agent_node, allowed_tools=req.allowed_tools, order_id=req.scope_order_id, max_amount_cents=req.max_amount_cents, jti=req.jti, expires_at_epoch=req.expires_at_epoch, requires_hitl=req.requires_hitl)
+    pol = policy_check(get_policy(req.tenant_id), req.tool_name, req.amount_cents) if not req.hitl_approved else None
     decision = enforce_obo_scope(scope, tool_name=req.tool_name, order_id=req.order_id, amount_cents=req.amount_cents, hitl_approved=req.hitl_approved)
-    if decision.allowed and not store.consume_jti(req.tenant_id, req.jti):
+    if pol:
+        result = {**pol, "policy_version": "tenant-policy-v1"}
+    elif decision.allowed and not store.consume_jti(req.tenant_id, req.jti):
         result = {"allowed": False, "reason": "Replayed jti", "code": "REPLAYED_JTI", "requires_hitl": False, "policy_version": decision.policy_version}
     else:
         result = {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
