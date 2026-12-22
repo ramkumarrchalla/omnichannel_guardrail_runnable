@@ -1,0 +1,4 @@
+tenant-a:
+  allowed_tools: [issue_refund]
+  max_amount_cents: 1000
+  hitl_threshold_cents: 500
