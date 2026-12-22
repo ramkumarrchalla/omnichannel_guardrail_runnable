@@ -10,3 +10,4 @@
 - Observability: traces, metrics, latency/cost; load/security tests.
 - Eval: 60 cases held-out, false-allow gate in CI; expand dataset.
 - Product: pricing, landing, pilot design partner.
+- From Qwen review (important): rate limiting per tenant/IP, audit correlation_id/request_id + SIEM export, OBO delegation chain validation, tenant_id enforced in every DB query, HITL queue table/status/webhook. Reject HS256/session examples; production OIDC JWKS.
