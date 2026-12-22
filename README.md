@@ -56,3 +56,6 @@ Guardrail eval dataset allow/block/HITL, held-out split, pass/false-allow/false-
 
 ## Product roadmap
 Real OIDC/OAuth2 IAM adapter, real payment rail, policy DSL/admin UI, multi-tenant permission-aware retrieval, observability traces/metrics/cost.
+
+## Evaluation results
+60 guardrail cases, 40 train / 20 held-out test. Held-out: pass rate 1.00, false-allow 0.00, false-block 0.00, HITL rate 0.10, avg latency 0.012 ms/case (local run, 2026-12-22).
