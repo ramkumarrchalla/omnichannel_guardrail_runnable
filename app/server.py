@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Header, HTTPException
 from app.auth import verify_bearer
-from app.store import InMemoryStore
-store = InMemoryStore()
+from app.store import make_store
+store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
 
