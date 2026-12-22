@@ -2,6 +2,8 @@ from fastapi import FastAPI, Header, HTTPException
 from app.auth import verify_bearer
 from app.store import make_store
 from app.policy import get_policy, policy_check
+from app.ratelimit import allow as rate_allow
+import uuid
 store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
@@ -45,4 +47,4 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
         result = {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
     store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": result})
     store.enqueue_outbox({"tenant_id": req.tenant_id, "event_type": "guardrail.evaluated", "payload": result})
-    return result
+    return {**result,"correlation_id":correlation_id}
