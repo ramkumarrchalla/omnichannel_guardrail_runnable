@@ -1,5 +1,6 @@
-import json, time
+import json, sys, time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.contracts import DelegatedScope, enforce_obo_scope
 cases=[json.loads(l) for l in Path(__file__).with_name("guardrail_cases.jsonl").read_text().splitlines() if l.strip()]
 # deterministic held-out split: every 3rd case
