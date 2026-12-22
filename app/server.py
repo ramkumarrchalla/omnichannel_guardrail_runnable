@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
+from app.auth import verify_bearer
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
 
@@ -17,13 +18,19 @@ class GuardrailRequest(BaseModel):
     expires_at_epoch: int
     requires_hitl: bool = False
     hitl_approved: bool = False
+    tenant_id: str = "tenant-a"
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 @app.post("/v1/guardrail/evaluate")
-def evaluate(req: GuardrailRequest):
+def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=None)):
+    if authorization:
+        try: claims=verify_bearer(authorization.removeprefix("Bearer "))
+        except ValueError as e: raise HTTPException(401,str(e))
+        if claims["tenant_id"] != req.tenant_id: raise HTTPException(403,"tenant mismatch")
+        if claims["sub"] != req.sub: raise HTTPException(403,"subject mismatch")
     scope = DelegatedScope(sub=req.sub, agent_node=req.agent_node, allowed_tools=req.allowed_tools, order_id=req.scope_order_id, max_amount_cents=req.max_amount_cents, jti=req.jti, expires_at_epoch=req.expires_at_epoch, requires_hitl=req.requires_hitl)
     decision = enforce_obo_scope(scope, tool_name=req.tool_name, order_id=req.order_id, amount_cents=req.amount_cents, hitl_approved=req.hitl_approved)
     return {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
