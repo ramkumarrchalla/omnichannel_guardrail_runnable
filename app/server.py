@@ -1,0 +1,29 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from app.contracts import DelegatedScope, enforce_obo_scope
+
+app = FastAPI(title="Agentic Finance Guardrail Gateway", version="0.1.0")
+
+class GuardrailRequest(BaseModel):
+    sub: str
+    agent_node: str = "refund_agent"
+    tool_name: str = "issue_refund"
+    allowed_tools: list[str] = ["issue_refund"]
+    order_id: str | None = "ord-1"
+    scope_order_id: str | None = "ord-1"
+    amount_cents: int | None = 500
+    max_amount_cents: int | None = 1000
+    jti: str
+    expires_at_epoch: int
+    requires_hitl: bool = False
+    hitl_approved: bool = False
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.post("/v1/guardrail/evaluate")
+def evaluate(req: GuardrailRequest):
+    scope = DelegatedScope(sub=req.sub, agent_node=req.agent_node, allowed_tools=req.allowed_tools, order_id=req.scope_order_id, max_amount_cents=req.max_amount_cents, jti=req.jti, expires_at_epoch=req.expires_at_epoch, requires_hitl=req.requires_hitl)
+    decision = enforce_obo_scope(scope, tool_name=req.tool_name, order_id=req.order_id, amount_cents=req.amount_cents, hitl_approved=req.hitl_approved)
+    return {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
