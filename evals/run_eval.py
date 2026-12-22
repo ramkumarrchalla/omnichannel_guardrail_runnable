@@ -1,0 +1,19 @@
+import json, time
+from pathlib import Path
+from app.contracts import DelegatedScope, enforce_obo_scope
+cases=[json.loads(l) for l in Path(__file__).with_name("guardrail_cases.jsonl").read_text().splitlines() if l.strip()]
+# deterministic held-out split: every 3rd case
+test=cases[::3]; train=[c for c in cases if c not in test]
+def label(d):
+    if d.allowed: return "allow"
+    if d.requires_hitl: return "hitl"
+    return "block"
+def run(split):
+    start=time.perf_counter(); correct=fa=fb=hitl=0
+    for c in split:
+        scope=DelegatedScope(sub="u1",agent_node="refund_agent",allowed_tools=c["allowed_tools"],order_id=c["scope_order_id"],max_amount_cents=c["max_amount_cents"],jti=c["jti"],expires_at_epoch=c["expires_at_epoch"],requires_hitl=c["requires_hitl"])
+        pred=label(enforce_obo_scope(scope,tool_name=c["tool"],order_id=c["order_id"],amount_cents=c["amount_cents"],now_epoch=c["now_epoch"],hitl_approved=c["hitl_approved"]))
+        correct += pred==c["expected"]; fa += pred=="allow" and c["expected"]!="allow"; fb += pred=="block" and c["expected"]=="allow"; hitl += pred=="hitl"
+    n=len(split); return {"n":n,"pass_rate":correct/n,"false_allow_rate":fa/n,"false_block_rate":fb/n,"hitl_rate":hitl/n,"avg_latency_ms":(time.perf_counter()-start)*1000/n}
+if __name__=="__main__":
+    print(json.dumps({"train":run(train),"held_out_test":run(test)},indent=2))
