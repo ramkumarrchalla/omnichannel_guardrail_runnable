@@ -30,7 +30,9 @@ def health():
     return {"status": "ok"}
 
 @app.post("/v1/guardrail/evaluate")
-def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=None)):
+def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
+    correlation_id = x_correlation_id or str(uuid.uuid4())
+    if not rate_allow(req.tenant_id): raise HTTPException(429, "rate limited")
     if authorization:
         try: claims=verify_bearer(authorization.removeprefix("Bearer "))
         except ValueError as e: raise HTTPException(401,str(e))
@@ -45,6 +47,6 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
         result = {"allowed": False, "reason": "Replayed jti", "code": "REPLAYED_JTI", "requires_hitl": False, "policy_version": decision.policy_version}
     else:
         result = {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
-    store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": result})
+    store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": {**result, "correlation_id": correlation_id}})
     store.enqueue_outbox({"tenant_id": req.tenant_id, "event_type": "guardrail.evaluated", "payload": result})
     return {**result,"correlation_id":correlation_id}
