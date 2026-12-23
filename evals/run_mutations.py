@@ -17,7 +17,6 @@ MUTATIONS=[
  ('replay removed','if replay_store is not None:','if False:'),
  ('empty jti allowed','if not scope.jti or not consumed:','if not consumed:'),
  ('null max allowed','amount_cents is None or scope.max_amount_cents is None or','amount_cents is None and scope.max_amount_cents is None or'),
- ('allow all','return AuthzDecision(True, "Allowed")','return AuthzDecision(True, "Allowed")'),
  ('block all','return AuthzDecision(True, "Allowed")','return AuthzDecision(False, "Blocked")'),
 ]
 def run_with(mod,split):
@@ -34,9 +33,7 @@ def run_with(mod,split):
     return correct/len(split)
 results=[]
 for name,old,new in MUTATIONS:
-    if name=='allow all':
-        results.append({'mutation':name,'caught':False,'note':'identity control'}); continue
     mutated=src.replace(old,new,1)
-    spec=importlib.util.spec_from_loader('mut',loader=None); mod=importlib.util.module_from_spec(spec); exec(compile(mutated,'contracts_mut','exec'),mod.__dict__)
+    spec=importlib.util.spec_from_loader('mut',loader=None); mod=importlib.util.module_from_spec(spec); sys.modules['mut']=mod; exec(compile(mutated,'contracts_mut','exec'),mod.__dict__)
     tr,te=run_with(mod,train),run_with(mod,test); results.append({'mutation':name,'train':tr,'held_out':te,'caught':tr<1 or te<1})
-print(json.dumps(results,indent=2)); sys.exit(0 if all(r['caught'] for r in results if r['mutation']!='allow all') else 1)
+print(json.dumps(results,indent=2)); sys.exit(0 if all(r['caught'] for r in results) else 1)
