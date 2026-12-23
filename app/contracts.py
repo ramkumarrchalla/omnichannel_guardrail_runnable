@@ -124,15 +124,14 @@ def enforce_obo_scope(
             AuthzErrorCode.TOOL_NOT_ALLOWED,
         )
 
-    if scope.order_id is not None and order_id != scope.order_id:
+    if scope.order_id is None or order_id != scope.order_id:
         return AuthzDecision(
             False,
             f"Order '{order_id}' does not match scoped order '{scope.order_id}'",
             AuthzErrorCode.ORDER_MISMATCH,
         )
 
-    if amount_cents is not None and scope.max_amount_cents is not None:
-        if amount_cents > scope.max_amount_cents:
+    if amount_cents is None or scope.max_amount_cents is None or amount_cents > scope.max_amount_cents:
             return AuthzDecision(
                 False,
                 f"Amount {amount_cents} exceeds max_amount_cents {scope.max_amount_cents}",
