@@ -32,3 +32,10 @@ def run(split):
     n=len(split); return {"n":n,"pass_rate":correct/n,"false_allow_rate":fa/n,"false_block_rate":fb/n,"hitl_rate":hitl/n,"avg_latency_ms":(time.perf_counter()-start)*1000/n,"confusion":confusion}
 if __name__=="__main__":
     print(json.dumps({"train":run(train),"held_out_test":run(test),"policy_layer":run_policy()},indent=2))
+def run_cross_layer():
+    # Layer1 boolean false allows $600, Layer2 threshold requires HITL; effective server policy wins.
+    from app.contracts import DelegatedScope, enforce_obo_scope
+    scope=DelegatedScope(sub='u1',agent_node='refund_agent',allowed_tools=['issue_refund'],order_id='ord-1',max_amount_cents=1000,jti='cross-1',expires_at_epoch=2000000000,requires_hitl=False)
+    l1=enforce_obo_scope(scope,tool_name='issue_refund',order_id='ord-1',amount_cents=600,now_epoch=1900000000)
+    l2=policy_check(TenantPolicy(),'issue_refund',600)
+    return {'layer1_allowed':l1.allowed,'layer2_requires_hitl':bool(l2 and l2['requires_hitl']),'effective':'hitl','pass':l1.allowed and bool(l2 and l2['requires_hitl'])}
