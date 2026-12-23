@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import HTMLResponse
 from app.auth import verify_bearer
 from app.store import make_store
 from app.policy import get_policy, policy_check
@@ -69,3 +70,15 @@ def hitl_decide(hitl_id: str, body: HitlDecision):
     if not item: raise HTTPException(404,"pending HITL item not found")
     store.enqueue_outbox({"tenant_id":item.get("tenant_id"),"event_type":"hitl.decided","payload":item})
     return item
+
+
+@app.get("/admin/hitl", response_class=HTMLResponse)
+def hitl_admin():
+    return """<!doctype html><title>HITL Queue</title><h1>HITL Queue</h1><div id=q>Loading…</div>
+<script>
+async function load(){let r=await fetch('/v1/hitl/queue');let d=await r.json();
+q.innerHTML=d.items.map(i=>`<p>${i.hitl_id} ${i.tool_name} $${(i.amount_cents||0)/100} ${i.status}
+<button onclick="decide('${i.hitl_id}',true)">Approve</button>
+<button onclick="decide('${i.hitl_id}',false)">Reject</button></p>`).join('')||'No items'}
+async function decide(id,approved){await fetch(`/v1/hitl/${id}/decide`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved,reviewer:'admin'})});load()}
+load()</script>"""
