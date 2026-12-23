@@ -47,6 +47,25 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
         result = {"allowed": False, "reason": "Replayed jti", "code": "REPLAYED_JTI", "requires_hitl": False, "policy_version": decision.policy_version}
     else:
         result = {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
+    if result.get("requires_hitl"):
+        hitl_id=str(uuid.uuid4()); result={**result,"hitl_id":hitl_id,"hitl_status":"pending"}
+        store.enqueue_hitl({"hitl_id":hitl_id,"tenant_id":req.tenant_id,"sub":req.sub,"tool_name":req.tool_name,"order_id":req.order_id,"amount_cents":req.amount_cents,"jti":req.jti,"correlation_id":correlation_id})
     store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": {**result, "correlation_id": correlation_id}})
     store.enqueue_outbox({"tenant_id": req.tenant_id, "event_type": "guardrail.evaluated", "payload": result})
     return {**result,"correlation_id":correlation_id}
+
+
+class HitlDecision(BaseModel):
+    approved: bool
+    reviewer: str
+
+@app.get("/v1/hitl/queue")
+def hitl_queue(tenant_id: str | None = None):
+    return {"items": store.list_hitl(tenant_id)}
+
+@app.post("/v1/hitl/{hitl_id}/decide")
+def hitl_decide(hitl_id: str, body: HitlDecision):
+    item=store.decide_hitl(hitl_id, body.approved, body.reviewer)
+    if not item: raise HTTPException(404,"pending HITL item not found")
+    store.enqueue_outbox({"tenant_id":item.get("tenant_id"),"event_type":"hitl.decided","payload":item})
+    return item
