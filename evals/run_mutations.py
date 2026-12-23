@@ -16,7 +16,7 @@ MUTATIONS=[
  ('hitl ignores approval','if scope.requires_hitl and not hitl_approved:','if scope.requires_hitl:'),
  ('replay removed','if replay_store is not None:','if False:'),
  ('empty jti allowed','if not scope.jti or not consumed:','if not consumed:'),
- ('null max allowed','amount_cents is None or scope.max_amount_cents is None or','amount_cents is None and scope.max_amount_cents is None or'),
+ ('null max allowed','amount_cents is None or scope.max_amount_cents is None or','False or'),
  ('block all','return AuthzDecision(True, "Allowed")','return AuthzDecision(False, "Blocked")'),
 ]
 def run_with(mod,split):
