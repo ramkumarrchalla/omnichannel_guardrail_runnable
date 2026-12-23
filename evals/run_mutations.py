@@ -28,7 +28,8 @@ def run_with(mod,split):
                 if c.get('replay_store')=='raising': raise RuntimeError('down')
                 if jti in replay: return False
                 replay.add(jti); return True
-        pred=label(mod.enforce_obo_scope(scope,tool_name=c['tool'],order_id=c['order_id'],amount_cents=c['amount_cents'],now_epoch=c['now_epoch'],hitl_approved=c['hitl_approved'],replay_store=R()))
+        try: pred=label(mod.enforce_obo_scope(scope,tool_name=c['tool'],order_id=c['order_id'],amount_cents=c['amount_cents'],now_epoch=c['now_epoch'],hitl_approved=c['hitl_approved'],replay_store=R()))
+        except Exception: pred='error'
         correct+=pred==c['expected']
     return correct/len(split)
 results=[]
