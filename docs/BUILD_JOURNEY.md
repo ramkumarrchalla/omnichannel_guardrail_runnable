@@ -13,3 +13,4 @@ Tomorrow morning: name/trademark/domain, cloud credits with redifcard.com, local
 Company/product: OBOShield Cyber Labs / OBOShield, agentic+non-agent on-behalf-of guardrails. Redifcard parent/legal initially.
 Local integration Dec24: 2 passed Postgres+Keycloak.
 PayPal sandbox MCP rail adapter added.
+Stripe+Square sandbox rails: Stripe existing, Square added.
