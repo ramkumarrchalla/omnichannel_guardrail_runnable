@@ -11,3 +11,7 @@ def test_oidc_requires_config(monkeypatch):
 def test_paypal_mock():
     from app.paypal_rail import PayPalSandboxRail
     assert PayPalSandboxRail().refund(10,"o1")["provider"]=="paypal"
+
+def test_square_mock():
+    from app.square_rail import SquareSandboxRail
+    assert SquareSandboxRail().refund(10,"o1")["provider"]=="square"
