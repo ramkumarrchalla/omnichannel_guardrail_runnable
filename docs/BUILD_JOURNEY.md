@@ -7,3 +7,4 @@ Metrics: held-out n=29 100%, 0 false allow/block, mutations 14/14, pytest 19 pas
 Keycloak: docs/KEYCLOAK_SETUP.md realm guardrail client guardrail-api tenant_id claim. Test: docker compose up -d, set .env DATABASE_URL/OIDC_ISSUER, pytest -q, python evals/run_eval.py, python evals/run_mutations.py, pytest -q tests/test_integration.py.
 
 Pending production: 1 local integration pass 2 Stripe test demo 3 cloud deployment secrets/HTTPS 4 observability/security 5 pilot/pricing/support 6 product name/domain/trademark 7 cloud credits. Work 6-7 together tomorrow morning.
+Production checklist added docs/PRODUCTION_CHECKLIST.md. Name candidate OBOShield search-unused, trademark/domain pending. Credits draft needs company info.
