@@ -10,7 +10,7 @@ services:
     environment: {KEYCLOAK_ADMIN: admin, KEYCLOAK_ADMIN_PASSWORD: admin}
     ports: ["8080:8080"]
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:3.8.1
     profiles: ["aws-local"]
     ports: ["4566:4566"]
     environment: [SERVICES=s3,lambda,dynamodb,sqs]
