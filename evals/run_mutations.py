@@ -18,6 +18,7 @@ MUTATIONS=[
  ('empty jti allowed','if not scope.jti or not consumed:','if not consumed:'),
  ('null max allowed','amount_cents is None or scope.max_amount_cents is None or','False or'),
  ('replay dup jti allowed','if not scope.jti or not consumed:','if not scope.jti:'),
+ ('block all','return AuthzDecision(True, "Allowed")','return AuthzDecision(False, "Blocked")'),
 ]
 def run_with(mod,split):
     replay=set(); correct=0
