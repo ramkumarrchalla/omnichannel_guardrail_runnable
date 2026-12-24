@@ -18,3 +18,5 @@ LocalStack local AWS profile added.
 Proprietary LICENSE added, public demo open-core, production private.
 Improvements first: security/pricing docs, private prod/deployment/trademark pending external.
 LocalStack latest needs auth, pinned 3.8.1 community.
+
+CI fix Dec 24: app/stripe_rail.py was missing on GitHub main while tests/test_product_steps.py imported it, causing CI collection error; pushed the existing adapter to main. Local pytest 21 passed, 2 skipped before push; CI confirmation separate.
