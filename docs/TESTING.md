@@ -57,3 +57,4 @@ GitHub Actions runs pytest on push/PR. README badge shows passing/failing.
 Without env vars, integration tests skip and unit/eval tests still run.
 
 Troubleshooting: if `docker compose up -d` says cannot find `dockerDesktopLinuxEngine` pipe, start Docker Desktop first, wait for Engine running, then rerun compose. Verify with `docker ps`.
+PyCharm: Run > Edit Configurations > Environment variables: add DATABASE_URL and OIDC_ISSUER from `.env.example`.
