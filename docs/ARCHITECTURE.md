@@ -1,17 +1,19 @@
 # Architecture
 ```mermaid
 flowchart LR
-  Agent[AI Agent / MCP Client] --> API[FastAPI Guardrail Gateway]
-  API --> Auth[OIDC IAM Keycloak/Auth0 JWKS]
-  API --> Policy[Tenant Policy Layer]
-  API --> Contracts[OBO Scope Contracts]
-  API --> Store[(Postgres / SQLite / Memory)]
-  Store --> Replay[Replay jti]
-  Store --> Audit[Audit + Correlation ID]
-  Store --> Outbox[Outbox Events]
-  API --> HITL[HITL Queue + Admin UI]
-  HITL --> Reviewer[Human Reviewer]
-  API --> Stripe[Stripe Sandbox Rail]
-  Eval[Eval + Mutation CI] --> Contracts
+  MCP[MCP Client / Refund Agent] --> Evaluate[POST /v1/guardrail/evaluate app/server.py]
+  Evaluate --> Keycloak[Keycloak OIDC IAM JWKS]
+  Evaluate --> TenantPolicy[TenantPolicy app/policy.py config/policies.yaml]
+  Evaluate --> OBO[DelegatedScope enforce_obo_scope app/contracts.py]
+  Evaluate --> Postgres[(PostgresStore app/postgres_store.py)]
+  Evaluate --> SQLite[(SQLiteStore app/store.py)]
+  Postgres --> Replay[replay_jti table]
+  Postgres --> Audit[audit_log correlation_id]
+  Postgres --> Outbox[outbox guardrail.evaluated / hitl.decided]
+  Evaluate --> HITLQueue[HITL Queue GET /v1/hitl/queue]
+  HITLQueue --> Admin[Admin UI GET /admin/hitl]
+  Admin --> Decide[POST /v1/hitl/{hitl_id}/decide]
+  Evaluate --> StripeRail[StripeSandboxRail app/stripe_rail.py]
+  Eval[evals/run_eval.py 82 cases] --> OBO
+  Mutations[evals/run_mutations.py 14/14] --> OBO
 ```
-Flow: agent request -> auth tenant/subject -> policy amount/tool -> OBO scope order/cap/expiry -> replay consume -> allow/block/HITL -> audit/outbox -> approved refund rail.
