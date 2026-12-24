@@ -44,7 +44,7 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
     decision = enforce_obo_scope(scope, tool_name=req.tool_name, order_id=req.order_id, amount_cents=req.amount_cents, hitl_approved=req.hitl_approved)
     if pol:
         result = {**pol, "policy_version": "tenant-policy-v1"}
-    elif decision.allowed and not store.consume_jti(req.tenant_id, req.jti):
+    elif decision.allowed and not store.consume_jti(req.tenant_id, req.jti, req.expires_at_epoch):
         result = {"allowed": False, "reason": "Replayed jti", "code": "REPLAYED_JTI", "requires_hitl": False, "policy_version": decision.policy_version}
     else:
         result = {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}

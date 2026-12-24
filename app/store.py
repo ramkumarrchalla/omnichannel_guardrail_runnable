@@ -6,7 +6,7 @@ class InMemoryStore:
     audit: list = field(default_factory=list)
     outbox: list = field(default_factory=list)
     hitl_queue: list = field(default_factory=list)
-    def consume_jti(self, tenant_id, jti):
+    def consume_jti(self, tenant_id, jti, expires_at_epoch=None):
         key=(tenant_id,jti)
         if key in self.replay: return False
         self.replay.add(key); return True
@@ -33,7 +33,7 @@ class SQLiteStore:
         create table if not exists outbox(id integer primary key, tenant_id text, event text);
         create table if not exists hitl_queue(hitl_id text primary key, tenant_id text, status text, item text);
         """)
-    def consume_jti(self, tenant_id, jti):
+    def consume_jti(self, tenant_id, jti, expires_at_epoch=None):
         try:
             self.conn.execute("insert into replay_jti values (?,?)",(tenant_id,jti)); self.conn.commit(); return True
         except sqlite3.IntegrityError: return False
@@ -45,7 +45,9 @@ class SQLiteStore:
 def make_store():
     kind=os.getenv("DB_ADAPTER","memory").lower()
     if kind=="sqlite": return SQLiteStore(os.getenv("SQLITE_PATH","guardrail.db"))
-    if kind=="postgres": raise NotImplementedError("Postgres adapter: implement same port using db/schema.sql + DATABASE_URL")
+    if kind=="postgres":
+        from app.postgres_store import PostgresStore
+        return PostgresStore()
     return InMemoryStore()
 
 # SQLite HITL methods attached for adapter parity
