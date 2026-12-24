@@ -11,3 +11,4 @@ Production checklist added docs/PRODUCTION_CHECKLIST.md. Name candidate OBOShiel
 Company for now: redifcard.com, change later if needed. Product candidate OBOShield.
 Tomorrow morning: name/trademark/domain, cloud credits with redifcard.com, local integration, Stripe test, deployment, pilot outreach. In between complete repo-feasible production items and report details.
 Company/product: OBOShield Cyber Labs / OBOShield, agentic+non-agent on-behalf-of guardrails. Redifcard parent/legal initially.
+Local integration Dec24: 2 passed Postgres+Keycloak.
