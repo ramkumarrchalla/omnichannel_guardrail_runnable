@@ -15,3 +15,4 @@ Local integration Dec24: 2 passed Postgres+Keycloak.
 PayPal sandbox MCP rail adapter added.
 Stripe+Square sandbox rails: Stripe existing, Square added.
 LocalStack local AWS profile added.
+Proprietary LICENSE added, public demo open-core, production private.
