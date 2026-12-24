@@ -10,3 +10,5 @@ Pending production: 1 local integration pass 2 Stripe test demo 3 cloud deployme
 Production checklist added docs/PRODUCTION_CHECKLIST.md. Name candidate OBOShield search-unused, trademark/domain pending. Credits draft needs company info.
 Company for now: redifcard.com, change later if needed. Product candidate OBOShield.
 Tomorrow morning: name/trademark/domain, cloud credits with redifcard.com, local integration, Stripe test, deployment, pilot outreach. In between complete repo-feasible production items and report details.
+
+CI lesson Dec 24: committed .env broke CI (localhost integration/OIDC); .env stays local, only .env.example committed. Local-green is not CI-green when config differs.
