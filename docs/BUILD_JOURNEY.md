@@ -14,3 +14,4 @@ Company/product: OBOShield Cyber Labs / OBOShield, agentic+non-agent on-behalf-o
 Local integration Dec24: 2 passed Postgres+Keycloak.
 PayPal sandbox MCP rail adapter added.
 Stripe+Square sandbox rails: Stripe existing, Square added.
+LocalStack local AWS profile added.
