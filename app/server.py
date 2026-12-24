@@ -6,7 +6,8 @@ from app.oidc import verify_oidc
 from app.store import make_store
 from app.policy import get_policy, policy_check
 from app.ratelimit import allow as rate_allow
-import uuid
+import uuid, time
+METRICS={"evaluations":0,"allowed":0,"blocked":0,"hitl":0,"latency_ms_total":0.0}
 store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
@@ -34,7 +35,7 @@ def health():
 
 @app.post("/v1/guardrail/evaluate")
 def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
-    correlation_id = x_correlation_id or str(uuid.uuid4())
+    _t0=time.time(); correlation_id = x_correlation_id or str(uuid.uuid4())
     if not rate_allow(req.tenant_id): raise HTTPException(429, "rate limited")
     if authorization:
         try: claims=verify_oidc(authorization.removeprefix("Bearer ")) if os.getenv("OIDC_ISSUER") else verify_bearer(authorization.removeprefix("Bearer "))
@@ -55,6 +56,7 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
         store.enqueue_hitl({"hitl_id":hitl_id,"tenant_id":req.tenant_id,"sub":req.sub,"tool_name":req.tool_name,"order_id":req.order_id,"amount_cents":req.amount_cents,"jti":req.jti,"correlation_id":correlation_id})
     store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": {**result, "correlation_id": correlation_id}})
     store.enqueue_outbox({"tenant_id": req.tenant_id, "event_type": "guardrail.evaluated", "payload": result})
+    METRICS["evaluations"]+=1; METRICS["allowed"]+=bool(result.get("allowed")); METRICS["blocked"]+=not result.get("allowed") and not result.get("requires_hitl"); METRICS["hitl"]+=bool(result.get("requires_hitl")); METRICS["latency_ms_total"]+=(time.time()-_t0)*1000
     return {**result,"correlation_id":correlation_id}
 
 
@@ -84,3 +86,9 @@ q.innerHTML=d.items.map(i=>`<p>${i.hitl_id} ${i.tool_name} $${(i.amount_cents||0
 <button onclick="decide('${i.hitl_id}',false)">Reject</button></p>`).join('')||'No items'}
 async function decide(id,approved){await fetch(`/v1/hitl/${id}/decide`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved,reviewer:'admin'})});load()}
 load()</script>"""
+
+
+@app.get("/metrics")
+def metrics():
+    n=METRICS["evaluations"] or 1
+    return {**METRICS,"avg_latency_ms":METRICS["latency_ms_total"]/n,"hitl_rate":METRICS["hitl"]/n,"block_rate":METRICS["blocked"]/n}
