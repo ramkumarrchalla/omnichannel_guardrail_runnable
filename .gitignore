@@ -13,3 +13,6 @@ pytest_errors*.txt
 
 # Local credential/key file
 /gh_key
+
+# Local environment (never commit)
+.env
