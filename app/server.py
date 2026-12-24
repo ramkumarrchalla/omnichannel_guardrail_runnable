@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from app.auth import verify_bearer
+import os
+from app.oidc import verify_oidc
 from app.store import make_store
 from app.policy import get_policy, policy_check
 from app.ratelimit import allow as rate_allow
@@ -35,8 +37,8 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
     correlation_id = x_correlation_id or str(uuid.uuid4())
     if not rate_allow(req.tenant_id): raise HTTPException(429, "rate limited")
     if authorization:
-        try: claims=verify_bearer(authorization.removeprefix("Bearer "))
-        except ValueError as e: raise HTTPException(401,str(e))
+        try: claims=verify_oidc(authorization.removeprefix("Bearer ")) if os.getenv("OIDC_ISSUER") else verify_bearer(authorization.removeprefix("Bearer "))
+        except Exception as e: raise HTTPException(401,str(e))
         if claims["tenant_id"] != req.tenant_id: raise HTTPException(403,"tenant mismatch")
         if claims["sub"] != req.sub: raise HTTPException(403,"subject mismatch")
     scope = DelegatedScope(sub=req.sub, agent_node=req.agent_node, allowed_tools=req.allowed_tools, order_id=req.scope_order_id, max_amount_cents=req.max_amount_cents, jti=req.jti, expires_at_epoch=req.expires_at_epoch, requires_hitl=req.requires_hitl)
@@ -44,7 +46,7 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
     decision = enforce_obo_scope(scope, tool_name=req.tool_name, order_id=req.order_id, amount_cents=req.amount_cents, hitl_approved=req.hitl_approved)
     if pol:
         result = {**pol, "policy_version": "tenant-policy-v1"}
-    elif decision.allowed and not store.consume_jti(req.tenant_id, req.jti, req.expires_at_epoch):
+    elif decision.allowed and not store.consume_jti(req.tenant_id, req.jti):
         result = {"allowed": False, "reason": "Replayed jti", "code": "REPLAYED_JTI", "requires_hitl": False, "policy_version": decision.policy_version}
     else:
         result = {"allowed": decision.allowed, "reason": decision.reason, "code": decision.code.value if decision.code else None, "requires_hitl": decision.requires_hitl, "policy_version": decision.policy_version}
