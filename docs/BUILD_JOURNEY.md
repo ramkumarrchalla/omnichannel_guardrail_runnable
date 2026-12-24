@@ -8,3 +8,4 @@ Keycloak: docs/KEYCLOAK_SETUP.md realm guardrail client guardrail-api tenant_id 
 
 Pending production: 1 local integration pass 2 Stripe test demo 3 cloud deployment secrets/HTTPS 4 observability/security 5 pilot/pricing/support 6 product name/domain/trademark 7 cloud credits. Work 6-7 together tomorrow morning.
 Production checklist added docs/PRODUCTION_CHECKLIST.md. Name candidate OBOShield search-unused, trademark/domain pending. Credits draft needs company info.
+Company for now: redifcard.com, change later if needed. Product candidate OBOShield.
