@@ -16,3 +16,4 @@ PayPal sandbox MCP rail adapter added.
 Stripe+Square sandbox rails: Stripe existing, Square added.
 LocalStack local AWS profile added.
 Proprietary LICENSE added, public demo open-core, production private.
+Improvements first: security/pricing docs, private prod/deployment/trademark pending external.
