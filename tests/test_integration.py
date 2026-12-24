@@ -1,4 +1,10 @@
 import os, pytest, urllib.request, json
+from pathlib import Path
+_env=Path(__file__).resolve().parents[1]/".env"
+if _env.exists():
+    for _line in _env.read_text().splitlines():
+        if "=" in _line and not _line.strip().startswith("#"):
+            _k,_v=_line.split("=",1); os.environ.setdefault(_k.strip(),_v.strip())
 @pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="real Postgres integration only when DATABASE_URL set")
 def test_postgres_roundtrip():
     from app.postgres_store import PostgresStore
