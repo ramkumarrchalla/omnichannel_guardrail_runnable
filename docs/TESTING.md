@@ -55,3 +55,5 @@ GitHub Actions runs pytest on push/PR. README badge shows passing/failing.
 4. Install driver if needed: `pip install "psycopg[binary]"`
 5. Run: `pytest -q tests/test_integration.py`
 Without env vars, integration tests skip and unit/eval tests still run.
+
+Troubleshooting: if `docker compose up -d` says cannot find `dockerDesktopLinuxEngine` pipe, start Docker Desktop first, wait for Engine running, then rerun compose. Verify with `docker ps`.
