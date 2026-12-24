@@ -43,3 +43,15 @@ Expected: allowed false, requires_hitl true
 
 ## CI
 GitHub Actions runs pytest on push/PR. README badge shows passing/failing.
+
+## Integration tests (Postgres + Keycloak)
+1. Start services: `docker compose up -d`
+2. PowerShell env:
+   `$env:DATABASE_URL="postgresql://guardrail:guardrail@localhost:5432/guardrail"`
+   `$env:OIDC_ISSUER="http://localhost:8080/realms/master"`
+3. cmd env:
+   `set DATABASE_URL=postgresql://guardrail:guardrail@localhost:5432/guardrail`
+   `set OIDC_ISSUER=http://localhost:8080/realms/master`
+4. Install driver if needed: `pip install "psycopg[binary]"`
+5. Run: `pytest -q tests/test_integration.py`
+Without env vars, integration tests skip and unit/eval tests still run.
