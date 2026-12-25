@@ -120,12 +120,12 @@ def metrics():
 
 
 class MappedRequest(BaseModel):
-    mapper: str
+    mapper: str = "auto"
     tenant_id: str = "tenant-a"
     jti: str
     expires_at_epoch: int
     payload: dict
-    response_format: str = "canonical"
+    response_format: str = "simple"
 
 @app.post("/v1/guardrail/evaluate-mapped")
 def evaluate_mapped(req: MappedRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
