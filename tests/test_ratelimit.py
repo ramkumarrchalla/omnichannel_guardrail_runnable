@@ -45,6 +45,15 @@ class FakeRedis:
     def pipeline(self):
         return FakePipe(self)
 
+    def eval(self, script, numkeys, bucket, now, window, limit, member):
+        # Mirror the Lua script: prune, check, add only if allowed.
+        self.members = {m: t for m, t in self.members.items()
+                        if t > now - window}
+        if len(self.members) >= limit:
+            return 0
+        self.members[member] = now
+        return 1
+
 
 def test_redis_rate_limit_blocks_over_limit_without_recording():
     fake = FakeRedis()
