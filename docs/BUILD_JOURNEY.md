@@ -30,3 +30,5 @@ Region choice Dec 25: REGION + ALLOWED_REGIONS customer config for cost limits, 
 Docs Dec 25: HITL triggers/config and multi-region customer steps added to docs/HITL_API.md and deploy/MULTI_REGION.md.
 
 - Redis rate limit made atomic via Lua EVAL check-and-add (external review race fix); verified pytest/eval/mutations before push.
+
+- Input mapper layer: app/mappers.py customer_a_v1/customer_b_v1 -> canonical GuardrailRequest, POST /v1/guardrail/evaluate-mapped, unknown tool/missing amount fail closed 422; mapper tests added.
