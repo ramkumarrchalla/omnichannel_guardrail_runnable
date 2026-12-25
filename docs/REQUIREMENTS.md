@@ -22,3 +22,5 @@ Customer-configurable region: REGION + ALLOWED_REGIONS for cost/compliance limit
 - Customer input mappers/transformers at edge (versioned per customer), canonical internal contract, fail closed on unknown tool/missing fields; config-driven mapping later.
 
 - Architecture principle: core guardrail stays same; flexibility at edges via adapters - MCP payment tool adapters (Stripe/PayPal/Square), IAM adapters (OIDC/customer IAM), request mappers, response transformers.
+
+- Simple default integration, advanced config optional; do not complicate customer onboarding.
