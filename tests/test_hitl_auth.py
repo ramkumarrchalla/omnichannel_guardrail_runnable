@@ -4,6 +4,13 @@ from app.auth import mint_dev_token
 
 client = TestClient(app)
 
+import pytest
+@pytest.fixture(autouse=True)
+def _dev_auth(monkeypatch):
+    # Local .env may set OIDC_ISSUER (Keycloak); these tests use dev JWT.
+    monkeypatch.delenv("OIDC_ISSUER", raising=False)
+    monkeypatch.delenv("REQUIRE_HITL_AUTH", raising=False)
+
 def _make_hitl(jti):
     r = client.post("/v1/guardrail/evaluate", json={"sub":"u1","jti":jti,"expires_at_epoch":2000000000,"amount_cents":600,"max_amount_cents":1000})
     return r.json()["hitl_id"]
