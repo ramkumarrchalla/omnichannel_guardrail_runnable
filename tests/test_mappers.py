@@ -52,3 +52,31 @@ def test_mapped_endpoint_evaluates():
         "payload": {"user_id": "u1", "action": "wire_money",
                     "amt_usd": 4.00, "order": "ord-1"}})
     assert bad.status_code == 422
+
+
+def test_response_transformers():
+    from app.mappers import transform_response
+    allow = {"allowed": True, "reason": "Allowed", "code": None,
+             "requires_hitl": False, "correlation_id": "c1"}
+    hitl = {**allow, "allowed": False, "requires_hitl": True,
+            "hitl_id": "h1"}
+    assert transform_response("customer_a_v1", allow) == {
+        "status": "allow", "reason": "Allowed", "ref": "c1",
+        "hitl_id": None}
+    assert transform_response("customer_b_v1", hitl)["decision"] == "HITL"
+    assert transform_response("customer_b_v1", hitl)["review_id"] == "h1"
+    assert transform_response("canonical", allow) is allow
+    with pytest.raises(ValueError):
+        transform_response("nope", allow)
+
+
+def test_mapped_endpoint_response_format():
+    client = TestClient(app)
+    r = client.post("/v1/guardrail/evaluate-mapped", json={
+        "mapper": "customer_b_v1", "response_format": "customer_b_v1",
+        "tenant_id": "tenant-a", "jti": "mapper-test-jti-3",
+        "expires_at_epoch": EXP,
+        "payload": {"principal": "u2", "tool": "payments.refund",
+                    "amount_cents": 400, "resource_id": "ord-1"}})
+    assert r.status_code == 200 and r.json()["decision"] == "ALLOW"
+    assert "trace_id" in r.json()
