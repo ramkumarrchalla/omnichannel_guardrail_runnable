@@ -45,7 +45,7 @@ def test_mapped_endpoint_evaluates():
         "jti": "mapper-test-jti-1", "expires_at_epoch": EXP,
         "payload": {"user_id": "u1", "action": "refund",
                     "amt_usd": 4.00, "order": "ord-1"}})
-    assert r.status_code == 200 and r.json()["allowed"] is True
+    assert r.status_code == 200 and r.json()["status"] == "allow"
     bad = client.post("/v1/guardrail/evaluate-mapped", json={
         "mapper": "customer_a_v1", "tenant_id": "tenant-a",
         "jti": "mapper-test-jti-2", "expires_at_epoch": EXP,
