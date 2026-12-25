@@ -24,3 +24,4 @@ LocalStack 3.8.1 running on Ram laptop Dec 24 evening, S3 available. Added S3 au
 Scaling review implemented Dec 25: CI requirements keep psycopg[binary]+boto3+redis, conftest path fixed, Redis sliding-window rate limit (REDIS_URL, regional, fail-closed, memory default), schema aligned with PostgresStore + hitl_queue + replay cleanup script, eval latency labelled logic-only in-memory. Multi-region decision: single-primary Postgres + regional Redis, replay strong consistency.
 HITL API-first Dec 25: customer UI fetch/decide, customer IAM via OIDC_ISSUER/AUDIENCE/JWKS, tenant-scoped queue/decide, REQUIRE_HITL_AUTH production, docs/HITL_API.md, tests/test_hitl_auth.py. Admin UI demo only.
 HITL auth tests monkeypatch OIDC_ISSUER off (local .env Keycloak) so dev JWT tests pass locally and CI.
+Requirement added Dec 25: eval in CI/UAT with synthetic data, no test data stored in production; production shadow metrics only.
