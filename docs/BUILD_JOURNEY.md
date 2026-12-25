@@ -36,3 +36,5 @@ Docs Dec 25: HITL triggers/config and multi-region customer steps added to docs/
 - Core-stable/edge-adapters principle recorded: MCP payment adapters, IAM adapters, request mappers, response transformers; core unchanged per customer.
 
 - Response transformers: canonical decision -> customer_a_v1 {status,reason,ref} / customer_b_v1 {decision,code,trace_id} / canonical; evaluate-mapped response_format, unknown format 422.
+
+- Simple default integration: evaluate-mapped defaults mapper=auto (common field names) and response_format=simple {status,reason,ref}; advanced mappers/formats optional. Opinionated defaults, adapters for exceptions.
