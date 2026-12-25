@@ -20,3 +20,4 @@ Improvements first: security/pricing docs, private prod/deployment/trademark pen
 LocalStack latest needs auth, pinned 3.8.1 community.
 
 CI fix Dec 24: app/stripe_rail.py was missing on GitHub main while tests/test_product_steps.py imported it, causing CI collection error; pushed the existing adapter to main. Local pytest 21 passed, 2 skipped before push; CI confirmation separate.
+LocalStack 3.8.1 running on Ram laptop Dec 24 evening, S3 available. Added S3 audit export adapter app/s3_audit.py, unit test tests/test_s3_audit.py, LocalStack integration test gated by LOCALSTACK_ENDPOINT, boto3 requirement, docs/LOCAL_AWS.md run packet.
