@@ -9,6 +9,9 @@ services:
     command: start-dev
     environment: {KEYCLOAK_ADMIN: admin, KEYCLOAK_ADMIN_PASSWORD: admin}
     ports: ["8080:8080"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
   localstack:
     image: localstack/localstack:3.8.1
     profiles: ["aws-local"]
