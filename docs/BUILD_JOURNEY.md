@@ -26,3 +26,4 @@ HITL API-first Dec 25: customer UI fetch/decide, customer IAM via OIDC_ISSUER/AU
 HITL auth tests monkeypatch OIDC_ISSUER off (local .env Keycloak) so dev JWT tests pass locally and CI.
 Requirement added Dec 25: eval in CI/UAT with synthetic data, no test data stored in production; production shadow metrics only.
 Multi-region changes Dec 25: Redis compose service, REGION/REDIS_URL env example, /health region, deploy/MULTI_REGION.md topology, requirements captured. Actual cloud deployment pending accounts/credits.
+Region choice Dec 25: REGION + ALLOWED_REGIONS customer config for cost limits, /health validation.
