@@ -107,3 +107,48 @@ def transform_response(name, result):
             f"unknown response transformer: {name!r}; "
             f"known={sorted(RESPONSE_TRANSFORMERS)}")
     return fn(result)
+
+
+def _first(payload, *names):
+    for n in names:
+        if payload.get(n) is not None:
+            return payload[n]
+    return None
+
+
+def map_auto(payload, *, tenant_id, jti, expires_at_epoch):
+    """Simple default: common field names, no customer config needed.
+    Amount: amount_cents wins; else amount/amt_usd treated as dollars."""
+    sub = _first(payload, "sub", "user_id", "principal", "user")
+    tool_raw = _first(payload, "tool", "action", "tool_name")
+    order = _first(payload, "order_id", "order", "resource_id", "resource")
+    if sub is None or tool_raw is None or order is None:
+        raise ValueError("missing user/tool/order (common names accepted)")
+    if payload.get("amount_cents") is not None:
+        amount_cents = int(payload["amount_cents"])
+    elif _first(payload, "amount", "amt_usd", "amt") is not None:
+        amount_cents = int(round(float(
+            _first(payload, "amount", "amt_usd", "amt")) * 100))
+    else:
+        raise ValueError("missing amount_cents or amount/amt_usd")
+    tool = _tool(tool_raw)
+    return {
+        "sub": str(sub), "tenant_id": tenant_id, "tool_name": tool,
+        "allowed_tools": [tool], "order_id": str(order),
+        "scope_order_id": str(order), "amount_cents": amount_cents,
+        "max_amount_cents": int(payload.get("max_amount_cents", 1000)),
+        "jti": jti, "expires_at_epoch": expires_at_epoch,
+        "requires_hitl": bool(payload.get("requires_hitl", False)),
+    }
+
+
+MAPPERS["auto"] = map_auto
+
+
+def response_simple(result):
+    """Default customer response: status, reason, ref only."""
+    return {"status": _status(result), "reason": result.get("reason"),
+            "ref": result.get("correlation_id")}
+
+
+RESPONSE_TRANSFORMERS["simple"] = response_simple
