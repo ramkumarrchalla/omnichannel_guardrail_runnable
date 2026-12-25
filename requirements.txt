@@ -3,4 +3,5 @@ uvicorn
 pydantic
 pytest
 httpx2
-psycopg[binary]
+
+boto3
