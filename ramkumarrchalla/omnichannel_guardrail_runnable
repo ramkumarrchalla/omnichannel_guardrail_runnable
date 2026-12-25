@@ -1,61 +1,71 @@
-"""Per-tenant rate limiting.
-
-Default: in-process sliding window (local/dev, single instance).
-Production: set REDIS_URL for a shared Redis sliding window across
-instances. Use regional Redis per region; enforcement is fail-closed
-if Redis is configured but unavailable.
-"""
-import collections
-import os
-import time
-import uuid
-
-_hits = collections.defaultdict(list)
-_redis_client = None
+from app.ratelimit import redis_allow
 
 
-def _memory_allow(key, limit, window):
-    now = time.time()
-    _hits[key] = [t for t in _hits[key] if now - t < window]
-    if len(_hits[key]) >= limit:
-        return False
-    _hits[key].append(now)
-    return True
+class FakePipe:
+    def __init__(self, client):
+        self.client = client
+        self.ops = []
+
+    def zremrangebyscore(self, *a):
+        self.ops.append(("zrem", a))
+        return self
+
+    def zcard(self, *a):
+        self.ops.append(("zcard", a))
+        return self
+
+    def zadd(self, *a):
+        self.ops.append(("zadd", a))
+        return self
+
+    def expire(self, *a):
+        self.ops.append(("expire", a))
+        return self
+
+    def execute(self):
+        out = []
+        for op, args in self.ops:
+            if op == "zcard":
+                out.append(len(self.client.members))
+            elif op == "zadd":
+                self.client.members.update(args[1])
+                out.append(1)
+            else:
+                out.append(0)
+        return out
 
 
-def redis_allow(key, limit=60, window=60, client=None):
-    """Redis sliding window. Only records the hit when allowed."""
-    if client is None:
-        global _redis_client
-        if _redis_client is None:
-            import redis
+class FakeRedis:
+    def __init__(self):
+        self.members = {}
 
-            _redis_client = redis.Redis.from_url(os.environ["REDIS_URL"])
-        client = _redis_client
-    try:
-        now = client.time()[0]
-        bucket = f"ratelimit:{key}"
-        # Atomic check-and-add: Lua runs as one unit on Redis, so
-        # concurrent requests cannot both pass the count check.
-        script = """
-        redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1] - ARGV[2])
-        if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[3]) then
-          return 0
-        end
-        redis.call('ZADD', KEYS[1], ARGV[1], ARGV[4])
-        redis.call('EXPIRE', KEYS[1], ARGV[2])
+    def time(self):
+        return (1000, 0)
+
+    def pipeline(self):
+        return FakePipe(self)
+
+    def eval(self, script, numkeys, bucket, now, window, limit, member):
+        # Mirror the Lua script: prune, check, add only if allowed.
+        self.members = {m: t for m, t in self.members.items()
+                        if t > now - window}
+        if len(self.members) >= limit:
+            return 0
+        self.members[member] = now
         return 1
-        """
-        result = client.eval(
-            script, 1, bucket, now, window, limit,
-            f"{now}:{uuid.uuid4().hex}",
-        )
-        return bool(result)
-    except Exception:
-        return False  # fail closed for a security control
 
 
-def allow(key, limit=60, window=60):
-    if os.getenv("REDIS_URL"):
-        return redis_allow(key, limit, window)
-    return _memory_allow(key, limit, window)
+def test_redis_rate_limit_blocks_over_limit_without_recording():
+    fake = FakeRedis()
+    assert redis_allow("tenant-a", limit=2, window=60, client=fake)
+    assert redis_allow("tenant-a", limit=2, window=60, client=fake)
+    assert not redis_allow("tenant-a", limit=2, window=60, client=fake)
+    assert len(fake.members) == 2
+
+
+def test_redis_rate_limit_fails_closed():
+    class Down:
+        def time(self):
+            raise RuntimeError("down")
+
+    assert not redis_allow("tenant-a", client=Down())
