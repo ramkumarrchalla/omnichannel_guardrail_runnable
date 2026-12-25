@@ -31,7 +31,7 @@ class GuardrailRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "region": os.getenv("REGION", "local")}
 
 @app.post("/v1/guardrail/evaluate")
 def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
