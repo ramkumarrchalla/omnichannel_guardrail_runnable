@@ -1,0 +1,72 @@
+"""Input transformers: customer schema -> canonical guardrail request.
+
+Customers keep their own field names/units; guardrail logic and evals
+stay on one canonical contract. Unknown/missing fields fail closed
+(ValueError) - never guess amount, tool, subject, or order.
+"""
+from __future__ import annotations
+
+TOOL_ALIASES = {
+    "refund": "issue_refund",
+    "payments.refund": "issue_refund",
+    "issue_refund": "issue_refund",
+    "payout": "payout",
+}
+
+
+def _tool(raw):
+    tool = TOOL_ALIASES.get(str(raw).strip().lower())
+    if not tool:
+        raise ValueError(f"unknown tool/action: {raw!r}")
+    return tool
+
+
+def _require(payload, *fields):
+    missing = [f for f in fields if payload.get(f) is None]
+    if missing:
+        raise ValueError(f"missing required fields: {missing}")
+
+
+def map_customer_a(payload, *, tenant_id, jti, expires_at_epoch):
+    """{user_id, action, amt_usd, order} dollars -> cents."""
+    _require(payload, "user_id", "action", "amt_usd", "order")
+    tool = _tool(payload["action"])
+    return {
+        "sub": str(payload["user_id"]), "tenant_id": tenant_id,
+        "tool_name": tool, "allowed_tools": [tool],
+        "order_id": str(payload["order"]),
+        "scope_order_id": str(payload["order"]),
+        "amount_cents": int(round(float(payload["amt_usd"]) * 100)),
+        "max_amount_cents": int(payload.get("cap_cents", 1000)),
+        "jti": jti, "expires_at_epoch": expires_at_epoch,
+        "requires_hitl": bool(payload.get("requires_hitl", False)),
+    }
+
+
+def map_customer_b(payload, *, tenant_id, jti, expires_at_epoch):
+    """{principal, tool, amount_cents, resource_id} already cents."""
+    _require(payload, "principal", "tool", "amount_cents", "resource_id")
+    tool = _tool(payload["tool"])
+    return {
+        "sub": str(payload["principal"]), "tenant_id": tenant_id,
+        "tool_name": tool, "allowed_tools": [tool],
+        "order_id": str(payload["resource_id"]),
+        "scope_order_id": str(payload["resource_id"]),
+        "amount_cents": int(payload["amount_cents"]),
+        "max_amount_cents": int(payload.get("max_amount_cents", 1000)),
+        "jti": jti, "expires_at_epoch": expires_at_epoch,
+        "requires_hitl": bool(payload.get("requires_hitl", False)),
+    }
+
+
+MAPPERS = {"customer_a_v1": map_customer_a, "customer_b_v1": map_customer_b}
+
+
+def map_input(mapper_name, payload, *, tenant_id, jti, expires_at_epoch):
+    fn = MAPPERS.get(mapper_name)
+    if fn is None:
+        raise ValueError(f"unknown mapper: {mapper_name!r}; known={sorted(MAPPERS)}")
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object")
+    return fn(payload, tenant_id=tenant_id, jti=jti,
+              expires_at_epoch=expires_at_epoch)
