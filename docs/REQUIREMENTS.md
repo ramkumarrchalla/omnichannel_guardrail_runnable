@@ -11,3 +11,6 @@
 - Eval: 60 cases held-out, false-allow gate in CI; expand dataset.
 - Product: pricing, landing, pilot design partner.
 - From Qwen review (important): rate limiting per tenant/IP, audit correlation_id/request_id + SIEM export, OBO delegation chain validation, tenant_id enforced in every DB query, HITL queue table/status/webhook. Reject HS256/session examples; production OIDC JWKS.
+
+## Eval in UAT, not production data
+Run guardrail eval in CI and UAT/staging with synthetic/test data; do not store eval test data in production. Production uses shadow sampling/metrics only, no synthetic records in prod audit/outbox. DB-backed eval latency measured in UAT with Postgres/Redis. Promotion gate: eval pass, 0 false-allow on held-out, mutations caught, then deploy.
