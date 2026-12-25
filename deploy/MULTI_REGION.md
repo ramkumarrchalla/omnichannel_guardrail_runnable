@@ -16,3 +16,6 @@ REGION, DATABASE_URL (primary for writes), REDIS_URL (regional), OIDC_ISSUER, OI
 docker compose up -d postgres keycloak redis
 REDIS_URL=redis://localhost:6379/0 REGION=local uvicorn app.server:app --reload
 Health shows region: GET /health
+
+## Customer region choice / cost limits
+Customer sets `REGION` to the region they want and `ALLOWED_REGIONS` to the regions they permit (cost/compliance). Example single-region low cost: `REGION=us-west-2`, `ALLOWED_REGIONS=us-west-2`. Multi-region: `ALLOWED_REGIONS=us-west-2,us-east-1,eu-west-1`, each deployment sets its own `REGION`. `/health` reports region + allowed list and flags `region_not_allowed` if misconfigured.
