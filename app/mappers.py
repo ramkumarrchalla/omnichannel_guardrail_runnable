@@ -70,3 +70,40 @@ def map_input(mapper_name, payload, *, tenant_id, jti, expires_at_epoch):
         raise ValueError("payload must be an object")
     return fn(payload, tenant_id=tenant_id, jti=jti,
               expires_at_epoch=expires_at_epoch)
+
+
+def _status(result):
+    if result.get("requires_hitl"):
+        return "hitl"
+    return "allow" if result.get("allowed") else "block"
+
+
+def response_customer_a(result):
+    """Canonical decision -> customer A: {status, reason, ref}."""
+    return {"status": _status(result), "reason": result.get("reason"),
+            "ref": result.get("correlation_id"),
+            "hitl_id": result.get("hitl_id")}
+
+
+def response_customer_b(result):
+    """Canonical decision -> customer B: {decision, code, trace_id}."""
+    return {"decision": _status(result).upper(),
+            "code": result.get("code"),
+            "trace_id": result.get("correlation_id"),
+            "review_id": result.get("hitl_id")}
+
+
+RESPONSE_TRANSFORMERS = {
+    "customer_a_v1": response_customer_a,
+    "customer_b_v1": response_customer_b,
+    "canonical": lambda r: r,
+}
+
+
+def transform_response(name, result):
+    fn = RESPONSE_TRANSFORMERS.get(name or "canonical")
+    if fn is None:
+        raise ValueError(
+            f"unknown response transformer: {name!r}; "
+            f"known={sorted(RESPONSE_TRANSFORMERS)}")
+    return fn(result)
