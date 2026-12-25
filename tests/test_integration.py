@@ -10,7 +10,7 @@ def test_postgres_roundtrip():
     from app.postgres_store import PostgresStore
     s=PostgresStore()
     assert s.consume_jti("tenant-a","integration-jti-1") in (True,False)
-    s.record_audit({"tenant_id":"tenant-a","event":"integration"})
+    s.record_audit({"tenant_id":"tenant-a","sub":"integration","tool_name":"integration","event":"integration"})
     s.enqueue_outbox({"tenant_id":"tenant-a","event_type":"integration","payload":{}})
     item=s.enqueue_hitl({"hitl_id":"integration-hitl-1","tenant_id":"tenant-a","tool_name":"issue_refund","amount_cents":600})
     assert item["status"]=="pending"
