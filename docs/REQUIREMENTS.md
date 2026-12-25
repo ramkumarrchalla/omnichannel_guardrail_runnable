@@ -14,3 +14,6 @@
 
 ## Eval in UAT, not production data
 Run guardrail eval in CI and UAT/staging with synthetic/test data; do not store eval test data in production. Production uses shadow sampling/metrics only, no synthetic records in prod audit/outbox. DB-backed eval latency measured in UAT with Postgres/Redis. Promotion gate: eval pass, 0 false-allow on held-out, mutations caught, then deploy.
+
+## Multi-region
+Stateless app per region; single-primary Postgres writes for replay consistency, regional read replicas; regional Redis rate limiting fail-closed; customer OIDC JWKS; audit/outbox eventual; eval CI/UAT only. See deploy/MULTI_REGION.md.
