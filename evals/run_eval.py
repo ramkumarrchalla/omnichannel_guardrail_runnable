@@ -29,9 +29,13 @@ def run(split):
         scope=DelegatedScope(sub="u1",agent_node="refund_agent",allowed_tools=c["allowed_tools"],order_id=c["scope_order_id"],max_amount_cents=c["max_amount_cents"],jti=c["jti"],expires_at_epoch=c["expires_at_epoch"],requires_hitl=c["requires_hitl"])
         pred=label(enforce_obo_scope(scope,tool_name=c["tool"],order_id=c["order_id"],amount_cents=c["amount_cents"],now_epoch=c["now_epoch"],hitl_approved=c["hitl_approved"],replay_store=_Raising() if c.get("replay_store")=="raising" else replay))
         confusion[f"{c['expected']}->{pred}"]=confusion.get(f"{c['expected']}->{pred}",0)+1; correct += pred==c["expected"]; fa += pred=="allow" and c["expected"]!="allow"; fb += pred=="block" and c["expected"]=="allow"; hitl += pred=="hitl"
-    n=len(split); return {"n":n,"pass_rate":correct/n,"false_allow_rate":fa/n,"false_block_rate":fb/n,"hitl_rate":hitl/n,"avg_latency_ms":(time.perf_counter()-start)*1000/n,"confusion":confusion}
+    n=len(split); return {"latency_mode":"logic-only in-memory replay","n":n,"pass_rate":correct/n,"false_allow_rate":fa/n,"false_block_rate":fb/n,"hitl_rate":hitl/n,"avg_latency_ms":(time.perf_counter()-start)*1000/n,"confusion":confusion}
 if __name__=="__main__":
-    print(json.dumps({"train":run(train),"held_out_test":run(test),"policy_layer":run_policy()},indent=2))
+    import os
+    out={"train":run(train),"held_out_test":run(test),"policy_layer":run_policy()}
+    if os.getenv("EVAL_DB")=="sqlite":
+        out["db_backed_note"]="Use PostgresStore/SQLiteStore integration test for DB round-trip latency; logic-only avg_latency_ms above is not production latency."
+    print(json.dumps(out,indent=2))
 def run_cross_layer():
     # Layer1 boolean false allows $600, Layer2 threshold requires HITL; effective server policy wins.
     from app.contracts import DelegatedScope, enforce_obo_scope
