@@ -11,7 +11,7 @@ METRICS={"evaluations":0,"allowed":0,"blocked":0,"hitl":0,"latency_ms_total":0.0
 store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
-from app.mappers import map_input
+from app.mappers import map_input, transform_response
 
 app = FastAPI(title="Agentic Finance Guardrail Gateway", version="0.1.0")
 
@@ -125,6 +125,7 @@ class MappedRequest(BaseModel):
     jti: str
     expires_at_epoch: int
     payload: dict
+    response_format: str = "canonical"
 
 @app.post("/v1/guardrail/evaluate-mapped")
 def evaluate_mapped(req: MappedRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
@@ -134,5 +135,9 @@ def evaluate_mapped(req: MappedRequest, authorization: str | None = Header(defau
                               jti=req.jti, expires_at_epoch=req.expires_at_epoch)
     except ValueError as e:
         raise HTTPException(422, str(e))
-    return evaluate(GuardrailRequest(**canonical), authorization=authorization,
-                    x_correlation_id=x_correlation_id)
+    result = evaluate(GuardrailRequest(**canonical), authorization=authorization,
+                      x_correlation_id=x_correlation_id)
+    try:
+        return transform_response(req.response_format, result)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
