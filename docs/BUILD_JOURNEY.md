@@ -32,3 +32,5 @@ Docs Dec 25: HITL triggers/config and multi-region customer steps added to docs/
 - Redis rate limit made atomic via Lua EVAL check-and-add (external review race fix); verified pytest/eval/mutations before push.
 
 - Input mapper layer: app/mappers.py customer_a_v1/customer_b_v1 -> canonical GuardrailRequest, POST /v1/guardrail/evaluate-mapped, unknown tool/missing amount fail closed 422; mapper tests added.
+
+- Core-stable/edge-adapters principle recorded: MCP payment adapters, IAM adapters, request mappers, response transformers; core unchanged per customer.
