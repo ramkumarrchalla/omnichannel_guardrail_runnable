@@ -11,6 +11,7 @@ METRICS={"evaluations":0,"allowed":0,"blocked":0,"hitl":0,"latency_ms_total":0.0
 store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
+from app.mappers import map_input
 
 app = FastAPI(title="Agentic Finance Guardrail Gateway", version="0.1.0")
 
@@ -116,3 +117,22 @@ load()</script>"""
 def metrics():
     n=METRICS["evaluations"] or 1
     return {**METRICS,"avg_latency_ms":METRICS["latency_ms_total"]/n,"hitl_rate":METRICS["hitl"]/n,"block_rate":METRICS["blocked"]/n}
+
+
+class MappedRequest(BaseModel):
+    mapper: str
+    tenant_id: str = "tenant-a"
+    jti: str
+    expires_at_epoch: int
+    payload: dict
+
+@app.post("/v1/guardrail/evaluate-mapped")
+def evaluate_mapped(req: MappedRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
+    """Customer-schema input -> mapper -> canonical evaluate. Fail closed 422."""
+    try:
+        canonical = map_input(req.mapper, req.payload, tenant_id=req.tenant_id,
+                              jti=req.jti, expires_at_epoch=req.expires_at_epoch)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return evaluate(GuardrailRequest(**canonical), authorization=authorization,
+                    x_correlation_id=x_correlation_id)
