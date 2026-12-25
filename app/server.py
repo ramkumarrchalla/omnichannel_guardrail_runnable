@@ -31,7 +31,9 @@ class GuardrailRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "region": os.getenv("REGION", "local")}
+    region = os.getenv("REGION", "local")
+    allowed = [r.strip() for r in os.getenv("ALLOWED_REGIONS", region).split(",") if r.strip()]
+    return {"status": "ok" if region in allowed else "region_not_allowed", "region": region, "allowed_regions": allowed}
 
 @app.post("/v1/guardrail/evaluate")
 def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
