@@ -64,12 +64,34 @@ class HitlDecision(BaseModel):
     approved: bool
     reviewer: str
 
+def _hitl_claims(authorization):
+    """Customer IAM plug-in: OIDC (Keycloak/Okta/Auth0) when OIDC_ISSUER set,
+    dev JWT locally. Auth required when REQUIRE_HITL_AUTH=true or a token is sent."""
+    if not authorization:
+        if os.getenv("REQUIRE_HITL_AUTH") == "true":
+            raise HTTPException(401, "authorization required")
+        return None
+    try:
+        return verify_oidc(authorization.removeprefix("Bearer ")) if os.getenv("OIDC_ISSUER") else verify_bearer(authorization.removeprefix("Bearer "))
+    except Exception as e:
+        raise HTTPException(401, str(e))
+
 @app.get("/v1/hitl/queue")
-def hitl_queue(tenant_id: str | None = None):
+def hitl_queue(tenant_id: str | None = None, authorization: str | None = Header(default=None)):
+    claims = _hitl_claims(authorization)
+    if claims:
+        if tenant_id and tenant_id != claims["tenant_id"]:
+            raise HTTPException(403, "tenant mismatch")
+        tenant_id = claims["tenant_id"]
     return {"items": store.list_hitl(tenant_id)}
 
 @app.post("/v1/hitl/{hitl_id}/decide")
-def hitl_decide(hitl_id: str, body: HitlDecision):
+def hitl_decide(hitl_id: str, body: HitlDecision, authorization: str | None = Header(default=None)):
+    claims = _hitl_claims(authorization)
+    if claims:
+        existing = [i for i in store.list_hitl(claims["tenant_id"]) if i.get("hitl_id") == hitl_id]
+        if not existing:
+            raise HTTPException(404, "pending HITL item not found for tenant")
     item=store.decide_hitl(hitl_id, body.approved, body.reviewer)
     if not item: raise HTTPException(404,"pending HITL item not found")
     store.enqueue_outbox({"tenant_id":item.get("tenant_id"),"event_type":"hitl.decided","payload":item})
