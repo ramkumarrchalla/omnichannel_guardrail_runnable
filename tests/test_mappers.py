@@ -80,3 +80,15 @@ def test_mapped_endpoint_response_format():
                     "amount_cents": 400, "resource_id": "ord-1"}})
     assert r.status_code == 200 and r.json()["decision"] == "ALLOW"
     assert "trace_id" in r.json()
+
+
+def test_auto_mapper_common_names_and_simple_response():
+    client = TestClient(app)
+    r = client.post("/v1/guardrail/evaluate-mapped", json={
+        "tenant_id": "tenant-a", "jti": "mapper-test-jti-4",
+        "expires_at_epoch": EXP,
+        "payload": {"user": "u3", "action": "refund", "amount": 4,
+                    "order": "ord-1"}})
+    assert r.status_code == 200
+    assert set(r.json()) == {"status", "reason", "ref"}
+    assert r.json()["status"] == "allow"
