@@ -35,17 +35,22 @@ def redis_allow(key, limit=60, window=60, client=None):
     try:
         now = client.time()[0]
         bucket = f"ratelimit:{key}"
-        pipe = client.pipeline()
-        pipe.zremrangebyscore(bucket, 0, now - window)
-        pipe.zcard(bucket)
-        _, count = pipe.execute()
-        if count >= limit:
-            return False
-        pipe = client.pipeline()
-        pipe.zadd(bucket, {f"{now}:{uuid.uuid4().hex}": now})
-        pipe.expire(bucket, window)
-        pipe.execute()
-        return True
+        # Atomic check-and-add: Lua runs as one unit on Redis, so
+        # concurrent requests cannot both pass the count check.
+        script = """
+        redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1] - ARGV[2])
+        if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[3]) then
+          return 0
+        end
+        redis.call('ZADD', KEYS[1], ARGV[1], ARGV[4])
+        redis.call('EXPIRE', KEYS[1], ARGV[2])
+        return 1
+        """
+        result = client.eval(
+            script, 1, bucket, now, window, limit,
+            f"{now}:{uuid.uuid4().hex}",
+        )
+        return bool(result)
     except Exception:
         return False  # fail closed for a security control
 
