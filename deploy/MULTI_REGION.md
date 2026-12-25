@@ -19,3 +19,11 @@ Health shows region: GET /health
 
 ## Customer region choice / cost limits
 Customer sets `REGION` to the region they want and `ALLOWED_REGIONS` to the regions they permit (cost/compliance). Example single-region low cost: `REGION=us-west-2`, `ALLOWED_REGIONS=us-west-2`. Multi-region: `ALLOWED_REGIONS=us-west-2,us-east-1,eu-west-1`, each deployment sets its own `REGION`. `/health` reports region + allowed list and flags `region_not_allowed` if misconfigured.
+
+## Customer steps
+1. Pick regions + primary region (cost/compliance): set `REGION` per deployment, `ALLOWED_REGIONS` allowlist.
+2. Plug IAM: OIDC issuer/audience, `tenant_id` claim.
+3. Env/secrets per region: DATABASE_URL, REDIS_URL, REQUIRE_HITL_AUTH=true.
+4. Provision regional Redis, Postgres replica, DNS/load balancer.
+5. Integrate HITL fetch/decide in customer UI + webhook for `hitl.decided`.
+6. UAT eval (synthetic data), shadow pilot, then enforce. No eval test data in production.
