@@ -17,3 +17,4 @@ Run guardrail eval in CI and UAT/staging with synthetic/test data; do not store 
 
 ## Multi-region
 Stateless app per region; single-primary Postgres writes for replay consistency, regional read replicas; regional Redis rate limiting fail-closed; customer OIDC JWKS; audit/outbox eventual; eval CI/UAT only. See deploy/MULTI_REGION.md.
+Customer-configurable region: REGION + ALLOWED_REGIONS for cost/compliance limits, health reports misconfiguration.
