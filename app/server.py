@@ -12,6 +12,8 @@ store = make_store()
 from pydantic import BaseModel
 from app.contracts import DelegatedScope, enforce_obo_scope
 from app.mappers import map_input, transform_response
+from app.config_maps import map_configured, response_configured
+from app.decision import validate_decision
 
 app = FastAPI(title="Agentic Finance Guardrail Gateway", version="0.1.0")
 
@@ -29,6 +31,7 @@ class GuardrailRequest(BaseModel):
     requires_hitl: bool = False
     hitl_approved: bool = False
     tenant_id: str = "tenant-a"
+    mode: str = "enforce"
 
 @app.get("/health")
 def health():
@@ -57,10 +60,17 @@ def evaluate(req: GuardrailRequest, authorization: str | None = Header(default=N
     if result.get("requires_hitl"):
         hitl_id=str(uuid.uuid4()); result={**result,"hitl_id":hitl_id,"hitl_status":"pending"}
         store.enqueue_hitl({"hitl_id":hitl_id,"tenant_id":req.tenant_id,"sub":req.sub,"tool_name":req.tool_name,"order_id":req.order_id,"amount_cents":req.amount_cents,"jti":req.jti,"correlation_id":correlation_id})
-    store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": {**result, "correlation_id": correlation_id}})
+    if req.mode == "shadow":
+        shadow = "hitl" if result.get("requires_hitl") else ("allow" if result.get("allowed") else "block")
+        result = {**result, "allowed": True, "requires_hitl": False, "mode": "shadow", "shadow_decision": shadow}
+        result.pop("hitl_id", None); result.pop("hitl_status", None)
+    elif req.mode != "enforce":
+        raise HTTPException(422, "mode must be enforce or shadow")
+    result = validate_decision({**result, "correlation_id": correlation_id})
+    store.record_audit({"tenant_id": req.tenant_id, "sub": req.sub, "tool_name": req.tool_name, "jti": req.jti, "result": result})
     store.enqueue_outbox({"tenant_id": req.tenant_id, "event_type": "guardrail.evaluated", "payload": result})
     METRICS["evaluations"]+=1; METRICS["allowed"]+=bool(result.get("allowed")); METRICS["blocked"]+=not result.get("allowed") and not result.get("requires_hitl"); METRICS["hitl"]+=bool(result.get("requires_hitl")); METRICS["latency_ms_total"]+=(time.time()-_t0)*1000
-    return {**result,"correlation_id":correlation_id}
+    return result
 
 
 class HitlDecision(BaseModel):
@@ -122,6 +132,7 @@ def metrics():
 class MappedRequest(BaseModel):
     mapper: str = "auto"
     tenant_id: str = "tenant-a"
+    mode: str = "enforce"
     jti: str
     expires_at_epoch: int
     payload: dict
@@ -131,13 +142,20 @@ class MappedRequest(BaseModel):
 def evaluate_mapped(req: MappedRequest, authorization: str | None = Header(default=None), x_correlation_id: str | None = Header(default=None)):
     """Customer-schema input -> mapper -> canonical evaluate. Fail closed 422."""
     try:
-        canonical = map_input(req.mapper, req.payload, tenant_id=req.tenant_id,
-                              jti=req.jti, expires_at_epoch=req.expires_at_epoch)
+        try:
+            canonical = map_input(req.mapper, req.payload, tenant_id=req.tenant_id,
+                                  jti=req.jti, expires_at_epoch=req.expires_at_epoch)
+        except ValueError:
+            canonical = map_configured(req.mapper, req.payload, tenant_id=req.tenant_id,
+                                       jti=req.jti, expires_at_epoch=req.expires_at_epoch)
     except ValueError as e:
         raise HTTPException(422, str(e))
     result = evaluate(GuardrailRequest(**canonical), authorization=authorization,
                       x_correlation_id=x_correlation_id)
     try:
-        return transform_response(req.response_format, result)
+        try:
+            return transform_response(req.response_format, result)
+        except ValueError:
+            return response_configured(req.response_format, result)
     except ValueError as e:
         raise HTTPException(422, str(e))
