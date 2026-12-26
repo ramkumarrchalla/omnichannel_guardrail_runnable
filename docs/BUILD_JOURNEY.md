@@ -38,3 +38,5 @@ Docs Dec 25: HITL triggers/config and multi-region customer steps added to docs/
 - Response transformers: canonical decision -> customer_a_v1 {status,reason,ref} / customer_b_v1 {decision,code,trace_id} / canonical; evaluate-mapped response_format, unknown format 422.
 
 - Simple default integration: evaluate-mapped defaults mapper=auto (common field names) and response_format=simple {status,reason,ref}; advanced mappers/formats optional. Opinionated defaults, adapters for exceptions.
+
+- Next steps implemented: config-driven maps config/maps.json customer_c_v1 validated allowlists, strict Pydantic Decision extra=forbid, MCP response allowlist/redaction, mapper eval layer, shadow mode per request (logs shadow_decision, allows), SQS outbox publisher adapter injectable/LocalStack.
