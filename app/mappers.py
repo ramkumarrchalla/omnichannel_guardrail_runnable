@@ -152,3 +152,16 @@ def response_simple(result):
 
 
 RESPONSE_TRANSFORMERS["simple"] = response_simple
+
+
+MCP_ALLOWED_FIELDS = {"refund_id", "status", "amount_cents", "currency",
+                      "provider", "payment_id"}
+MCP_BLOCKED = {"token", "secret", "password", "api_key", "card_number"}
+
+
+def filter_mcp_response(payload, include=None):
+    """Allowlist MCP/payment fields; secrets/PII never pass through."""
+    wanted = MCP_ALLOWED_FIELDS if include is None else set(include)
+    if wanted & MCP_BLOCKED:
+        raise ValueError("blocked MCP fields requested")
+    return {k: payload[k] for k in wanted if k in payload}
