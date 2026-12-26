@@ -43,3 +43,22 @@ def run_cross_layer():
     l1=enforce_obo_scope(scope,tool_name='issue_refund',order_id='ord-1',amount_cents=600,now_epoch=1900000000)
     l2=policy_check(TenantPolicy(),'issue_refund',600)
     return {'layer1_allowed':l1.allowed,'layer2_requires_hitl':bool(l2 and l2['requires_hitl']),'effective':'hitl','pass':l1.allowed and bool(l2 and l2['requires_hitl'])}
+
+
+def run_mappers():
+    from app.mappers import map_input
+    from app.config_maps import map_configured
+    exp = 2000000000
+    cases = [
+        map_input("auto", {"user": "u", "action": "refund", "amount": 4, "order": "o"},
+                  tenant_id="tenant-a", jti="m1", expires_at_epoch=exp),
+        map_configured("customer_c_v1",
+                       {"customer_id": "u", "operation": "refund",
+                        "purchase_id": "o", "total": 4},
+                       tenant_id="tenant-a", jti="m2", expires_at_epoch=exp),
+    ]
+    return [{"amount_cents": c["amount_cents"], "pass": c["amount_cents"] == 400}
+            for c in cases]
+
+if __name__=="__main__":
+    print(json.dumps({"mapper_layer":run_mappers()},indent=2))
