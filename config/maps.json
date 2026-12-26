@@ -1,0 +1,6 @@
+{
+  "customer_c_v1": {
+    "request": {"sub": "customer_id", "tool": "operation", "order_id": "purchase_id", "amount_dollars": "total"},
+    "response": {"status": "status", "message": "reason", "reference": "correlation_id", "code": "code"}
+  }
+}
