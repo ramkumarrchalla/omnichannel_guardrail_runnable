@@ -24,3 +24,5 @@ Customer-configurable region: REGION + ALLOWED_REGIONS for cost/compliance limit
 - Architecture principle: core guardrail stays same; flexibility at edges via adapters - MCP payment tool adapters (Stripe/PayPal/Square), IAM adapters (OIDC/customer IAM), request mappers, response transformers.
 
 - Simple default integration, advanced config optional; do not complicate customer onboarding.
+
+- Implemented config maps, strict Decision, MCP allowlist, mapper eval, shadow mode, SQS outbox publisher.
