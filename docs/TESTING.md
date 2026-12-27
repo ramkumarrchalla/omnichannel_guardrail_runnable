@@ -80,3 +80,18 @@ Without env vars, integration tests skip and unit/eval tests still run.
 
 Troubleshooting: if `docker compose up -d` says cannot find `dockerDesktopLinuxEngine` pipe, start Docker Desktop first, wait for Engine running, then rerun compose. Verify with `docker ps`.
 PyCharm: Run > Edit Configurations > Environment variables: add DATABASE_URL and OIDC_ISSUER from `.env.example`.
+
+## DB-backed latency UAT (Postgres + Redis, synthetic only)
+Measures the evaluate path with the real Postgres store (replay/audit/outbox writes) and Redis rate limiter; reports p50/p95/p99 ms. Synthetic tenant/user/jti only, no production data. The script refuses non-local DATABASE_URL hosts unless `UAT_ALLOW_REMOTE_DB=1` (disposable UAT database only). If env/services are absent it prints a clear `SKIP:` message and exits 0.
+
+PowerShell:
+```powershell
+docker compose up -d postgres redis
+$env:DATABASE_URL="postgresql://guardrail:guardrail@localhost:5432/guardrail"
+$env:REDIS_URL="redis://localhost:6379/0"
+python evals\run_db_latency.py
+```
+Optional: `$env:UAT_N="500"` and `$env:UAT_WARMUP="50"` before running. Apply the aligned schema to an existing Postgres volume (safe to rerun):
+```powershell
+Get-Content db\schema.sql | docker compose exec -T postgres psql -U guardrail -d guardrail
+```
